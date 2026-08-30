@@ -473,8 +473,8 @@ get_N_prof_using_remainder(unsigned N, int N_prob, const double *prob_arr, unsig
     
     //take care of remainder
     unsigned tot_remainder= N-sum_floor;
-    printf("remaining halos %d\n",tot_remainder);
-    printf("number of bins %d\n",N_prob);
+    //printf("remaining halos %d\n",tot_remainder);
+    //printf("number of bins %d\n",N_prob);
     
     for (unsigned r=0; r<tot_remainder; r++)
     {
@@ -531,12 +531,12 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
             }
         
             //check 
-            for (int tot_index=0; tot_index<tot_n_prob_bins; tot_index++){
-                printf("tot prob %.18f\n",tot_prob_per_bin[tot_index]);
-            }
-            for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
-                printf("amp prob %.18f\n",d->p->amp_prob[amp_index]);
-            }
+            //for (int tot_index=0; tot_index<tot_n_prob_bins; tot_index++){
+            //    printf("tot prob %.18f\n",tot_prob_per_bin[tot_index]);
+            //}
+            //for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
+            //    printf("amp prob %.18f\n",d->p->amp_prob[amp_index]);
+            //}
             
             if (d->m->random_N_scatter>0){
                 //get number of halos according to these probabilities but which still sum to N 
@@ -550,9 +550,9 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
                 for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
 
                     N_prof = N_per_bin[prof_index*d->p->amp_sample_Namp+amp_index];
-                    printf("tot prob %.18f\n",tot_prob_per_bin[prof_index*d->p->amp_sample_Namp+amp_index]);
-                    printf("N_prof %d\n", N_prof);
-                    printf("N%d\n", N);
+                    //printf("tot prob %.18f\n",tot_prob_per_bin[prof_index*d->p->amp_sample_Namp+amp_index]);
+                    //printf("N_prof %d\n", N_prof);
+                    //printf("N%d\n", N);
 
                 if (N_prof == 0) { continue; }
         
@@ -561,7 +561,7 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
             //amp_scale=1.0+d->p->amp_sample[amp_index]*d->p->amp_f_sigma;//assume gaussian scatter
                 amp_scale=exp(d->p->amp_sample[amp_index]*d->p->amp_f_sigma //assume lognormal scatter, where variance is already of lognormal (note we need to subtract mean to keep mean scatter around zero-mean)
                        - 0.5*gsl_pow_2(d->p->amp_f_sigma)); 
-                printf("amp scale %.18f\n", amp_scale);
+                //printf("amp scale %.18f\n", amp_scale);
  
                 SAFEHMPDF(fill_buf(d, z_index, M_index, prof_index, ws, amp_scale));
         
@@ -569,8 +569,6 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
                    "attempting to add a halo that is larger than the map. "
                    "You should make the map larger.");
         
-                }
-                }
          
         //sample each N_prof individually and then redistribute N-sum(N_prof) remaining halos depending on probabilities 
               
@@ -579,10 +577,13 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
             SAFEHMPDF(add_buf(d, ws));
         }
         
+        }
+        }
+    
     }
     
-    printf("total N %u\n", N);
-    printf("total N summed up %u\n",N_prof_tot);
+    //printf("total N %u\n", N);
+    //printf("total N summed up %u\n",N_prof_tot);
     
     ENDFCT
 }//}}}

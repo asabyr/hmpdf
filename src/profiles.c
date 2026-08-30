@@ -1304,14 +1304,14 @@ create_profiles(hmpdf_obj *d)
     }   
         upper=d->p->xc_sample[i]+d->p->xc_sample_dxc/2.0;
         lower=d->p->xc_sample[i]-d->p->xc_sample_dxc/2.0;
-        printf("upper %.3f\n",upper);
-        printf("lower %.3f\n", lower); 
+        //printf("upper %.3f\n",upper);
+        //printf("lower %.3f\n", lower); 
         d->p->xc_prob[i]=gsl_cdf_ugaussian_P(upper)-gsl_cdf_ugaussian_P(lower);
-        printf("prob %.3f\n", d->p->xc_prob[i]);  
+        //printf("prob %.3f\n", d->p->xc_prob[i]);  
         d->p->xc_prob_tot+=d->p->xc_prob[i];
     }
     
-    printf("prob tot %.3f\n",d->p->xc_prob_tot);
+    //printf("prob tot %.3f\n",d->p->xc_prob_tot);
    
     //sampling just amplitude
 
@@ -1346,15 +1346,15 @@ create_profiles(hmpdf_obj *d)
         
         upper=d->p->amp_sample[i]+d->p->amp_sample_damp/2.0;
         lower=d->p->amp_sample[i]-d->p->amp_sample_damp/2.0;
-        printf("upper %.3f\n",upper);
-        printf("lower %.3f\n", lower);
+        //printf("upper %.3f\n",upper);
+        //printf("lower %.3f\n", lower);
         d->p->amp_prob[i]=gsl_cdf_ugaussian_P(upper)-gsl_cdf_ugaussian_P(lower);
-        printf("prob %.3f\n", d->p->amp_prob[i]);
+        //printf("prob %.3f\n", d->p->amp_prob[i]);
         d->p->amp_prob_tot+=d->p->amp_prob[i];
         
         }
 
-    printf("prob tot %.3f\n",d->p->amp_prob_tot);
+    //printf("prob tot %.3f\n",d->p->amp_prob_tot);
     
     }
     
