@@ -532,6 +532,7 @@ typedef enum
     hmpdf_amp_f_sigma,
     hmpdf_amp_sample_Namp,
     hmpdf_amp_sample_damp,
+    hmpdf_random_N_scatter,
     hmpdf_end_configs, /*!< required last argument in hmpdf_init_fct(), the convenience macro
                         *   hmpdf_init() takes care of that.
                         */

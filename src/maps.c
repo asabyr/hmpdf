@@ -456,6 +456,43 @@ draw_N_halos(hmpdf_obj *d, int z_index, int M_index, map_ws *ws, unsigned *N)
 }//}}}
 
 static int
+get_N_prof_using_remainder(unsigned N, int N_prob, const double *prob_arr, unsigned *N_prof_arr)
+{
+    //N is distributed according to N_prob, the leftover halos are then assigned based on which bins have largest remainders
+    double remainders[N_prob]; //to store remainders
+    unsigned sum_floor = 0; //total halos when using floor
+    
+    // compute rounded Ns
+    for (int i=0; i<N_prob; i++)
+    {
+        double float_N_prof = (double)N*prob_arr[i];
+        N_prof_arr[i] = (unsigned)floor(float_N_prof);
+        remainders[i] = float_N_prof-(double)N_prof_arr[i];
+        sum_floor+=N_prof_arr[i];        
+    }
+    
+    //take care of remainder
+    unsigned tot_remainder= N-sum_floor;
+    printf("remaining halos %d\n",tot_remainder);
+    printf("number of bins %d\n",N_prob);
+    
+    for (unsigned r=0; r<tot_remainder; r++)
+    {
+        int ind_max=0;
+        for (int j=1;j<N_prob; j++){
+            
+            if (remainders[j] > remainders[ind_max])
+            {
+                ind_max = j;
+            }
+            
+        }
+        N_prof_arr[ind_max]+=1;
+        remainders[ind_max]=-1;      
+    }
+}
+
+static int
 do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
 // draws random integer from correct distribution
 // if ==0, return
@@ -464,7 +501,8 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
     STARTFCT
 
     unsigned N;
-    unsigned N_prof;
+    unsigned N_prof; //number of halos for each level of scatter
+    unsigned N_prof_tot=0; //just variable to check if N_prof sum to N
     double amp_scale;
 
     SAFEHMPDF(draw_N_halos(d, z_index, M_index, ws, &N));
@@ -475,34 +513,77 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
     }
     else
     {   
-        //printf("before prof loop");
-        //printf("Nxc %d\n",d->p->xc_sample_Nxc);
-        for (int prof_index=0; prof_index<d->p->xc_sample_Nxc; prof_index++){
-        //printf("prof_index %d\n", prof_index);
-        for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
-            
-        amp_scale=1.0+d->p->amp_sample[amp_index]*d->p->amp_f_sigma;
-        //printf("amp_scale %18f\n",amp_scale); 
-    
-        SAFEHMPDF(fill_buf(d, z_index, M_index, prof_index, ws, amp_scale));
+            //draw N_prof for each level of scatter simultanously -- N_prof will add up to N but extra noise will be introduced
+
+            size_t tot_n_prob_bins = (size_t)(d->p->xc_sample_Nxc*d->p->amp_sample_Namp);//right now it's one of the two, but just in case implement assuming both can be > 1
+            double tot_prob_per_bin[tot_n_prob_bins]; //total probability given perturbed xc & amp
+            unsigned N_per_bin[tot_n_prob_bins]; //array for the number of halos sampled according to tot_prob_per_bin
         
-        HMPDFCHECK(ws->bufside >= d->m->Nside,
+            //first let's compute all the probabilities 
+        
+            for (int prof_index=0; prof_index<d->p->xc_sample_Nxc; prof_index++){
+        
+                for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
+            
+                tot_prob_per_bin[prof_index*d->p->amp_sample_Namp+amp_index]=d->p->xc_prob[prof_index]*d->p->amp_prob[amp_index];
+        
+                }
+            }
+        
+            //check 
+            for (int tot_index=0; tot_index<tot_n_prob_bins; tot_index++){
+                printf("tot prob %.18f\n",tot_prob_per_bin[tot_index]);
+            }
+            for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
+                printf("amp prob %.18f\n",d->p->amp_prob[amp_index]);
+            }
+            
+            if (d->m->random_N_scatter>0){
+                //get number of halos according to these probabilities but which still sum to N 
+                gsl_ran_multinomial(ws->rng, tot_n_prob_bins, N, tot_prob_per_bin, N_per_bin);
+            }else{
+            //sample each N_prof individually and then redistribute N-sum(N_prof) remaining halos depending on probabilities 
+                get_N_prof_using_remainder(N, (int)tot_n_prob_bins, tot_prob_per_bin, N_per_bin);
+            }
+            for (int prof_index=0; prof_index<d->p->xc_sample_Nxc; prof_index++){
+            
+                for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
+
+                    N_prof = N_per_bin[prof_index*d->p->amp_sample_Namp+amp_index];
+                    printf("tot prob %.18f\n",tot_prob_per_bin[prof_index*d->p->amp_sample_Namp+amp_index]);
+                    printf("N_prof %d\n", N_prof);
+                    printf("N%d\n", N);
+
+                if (N_prof == 0) { continue; }
+        
+                N_prof_tot+=N_prof;//count to compare at the end
+  
+            //amp_scale=1.0+d->p->amp_sample[amp_index]*d->p->amp_f_sigma;//assume gaussian scatter
+                amp_scale=exp(d->p->amp_sample[amp_index]*d->p->amp_f_sigma //assume lognormal scatter, where variance is already of lognormal (note we need to subtract mean to keep mean scatter around zero-mean)
+                       - 0.5*gsl_pow_2(d->p->amp_f_sigma)); 
+                printf("amp scale %.18f\n", amp_scale);
+ 
+                SAFEHMPDF(fill_buf(d, z_index, M_index, prof_index, ws, amp_scale));
+        
+                HMPDFCHECK(ws->bufside >= d->m->Nside,
                    "attempting to add a halo that is larger than the map. "
                    "You should make the map larger.");
         
-        //compute N based on gaussian scatter
-        N_prof=ceil(N*d->p->xc_prob[prof_index]*d->p->amp_prob[amp_index]);
-        //printf("total N %u\n", N);
-        //printf("prob %.3f\n", d->p->xc_prob[prof_index]*d->p->amp_prob[amp_index]);
-        //printf("N_prof %u\n", N_prof);
-        //
+                }
+                }
+         
+        //sample each N_prof individually and then redistribute N-sum(N_prof) remaining halos depending on probabilities 
+              
         for (unsigned ii=0; ii<N_prof; ii++)
         {
             SAFEHMPDF(add_buf(d, ws));
         }
+        
     }
-    }
-    }
+    
+    printf("total N %u\n", N);
+    printf("total N summed up %u\n",N_prof_tot);
+    
     ENDFCT
 }//}}}
 

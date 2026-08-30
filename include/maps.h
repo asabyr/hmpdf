@@ -33,7 +33,7 @@ typedef struct//{{{
 
     int mappoisson;
     int mapseed;
-
+    int random_N_scatter;
     int pxlgrid;
 
     int created_mem;

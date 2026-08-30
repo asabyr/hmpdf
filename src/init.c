@@ -359,6 +359,8 @@ init_params(hmpdf_obj *d, param *p)
             d->p->amp_sample_Namp, int_type, def.amp_sample_Namp);
     INIT_P(hmpdf_amp_sample_damp,
             d->p->amp_sample_damp, dbl_type, def.amp_sample_damp);
+    INIT_P(hmpdf_random_N_scatter,
+            d->m->random_N_scatter, int_type, def.random_N_scatter);
     HMPDFCHECK(ctr != hmpdf_end_configs, "Not all params filled, ctr = %d.", ctr);
 
     ENDFCT
