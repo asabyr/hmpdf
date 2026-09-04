@@ -525,7 +525,7 @@ do_this_bin(hmpdf_obj *d, int z_index, int M_index,map_ws *ws)
         
                 for (int amp_index=0; amp_index<d->p->amp_sample_Namp; amp_index++){
             
-                tot_prob_per_bin[prof_index*d->p->amp_sample_Namp+amp_index]=d->p->xc_prob[prof_index]*d->p->amp_prob[amp_index];
+                tot_prob_per_bin[prof_index*d->p->amp_sample_Namp+amp_index]=d->p->xc_prob[prof_index]*d->p->amp_prob[amp_index]/d->p->xc_prob_tot/d->p->amp_prob_tot;
         
                 }
             }
